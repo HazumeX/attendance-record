@@ -1,0 +1,143 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Attendance Reports · Attendance Record{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Attendance Reports</h1>
+    <p class="page-subtitle">Generate attendance summaries by date, section, and subject.</p>
+  </div>
+</div>
+
+<form method="get" class="card no-print" style="background:linear-gradient(145deg, #fff4f8, #ffffff);">
+  <div class="filter-row-4">
+    <div>
+      <label class="field-label" for="start_date">Start Date</label>
+      <input
+        type="date"
+        id="start_date"
+        name="start_date"
+        class="input"
+        value="{{ start_date|date:'Y-m-d' }}"
+      >
+    </div>
+    <div>
+      <label class="field-label" for="end_date">End Date</label>
+      <input
+        type="date"
+        id="end_date"
+        name="end_date"
+        class="input"
+        value="{{ end_date|date:'Y-m-d' }}"
+      >
+    </div>
+    <div>
+      <label class="field-label" for="report_section">Section</label>
+      <select id="report_section" name="section" class="select">
+        <option value="">All Sections</option>
+        {% for sec in sections %}
+          <option value="{{ sec.id }}" {% if selected_section == sec.id|stringformat:"s" %}selected{% endif %}>{{ sec.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="report_subject">Subject</label>
+      <select id="report_subject" name="subject" class="select">
+        <option value="">All Subjects</option>
+        {% for sub in subjects %}
+          <option value="{{ sub.id }}" {% if selected_subject == sub.id|stringformat:"s" %}selected{% endif %}>{{ sub.name }} ({{ sub.section.name }})</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div style="display:flex; justify-content:flex-end;">
+    <button type="submit" class="btn btn-primary">Generate Report</button>
+  </div>
+</form>
+
+<div style="margin-top:26px;">
+  <div class="card-header" style="margin-bottom:4px;">
+    <div>
+      <h2 class="card-title" style="font-family:'Playfair Display', serif; font-size:20px;">Attendance Summary</h2>
+      <p style="margin:2px 0 0; font-size:13px; color:var(--text-muted);">
+        {{ start_date|date:"M j, Y" }} – {{ end_date|date:"M j, Y" }} · {{ selected_section_name }} · {{ selected_subject_name }}
+      </p>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="stat-card mint">
+      <div class="stat-label">Present Records</div>
+      <div class="stat-value">{{ present_count }}</div>
+    </div>
+    <div class="stat-card coral">
+      <div class="stat-label">Absent Records</div>
+      <div class="stat-value">{{ absent_count }}</div>
+    </div>
+    <div class="stat-card blush">
+      <div class="stat-label">Late Records</div>
+      <div class="stat-value">{{ late_count }}</div>
+    </div>
+  </div>
+
+  <div class="report-actions no-print">
+    <a
+      href="{% url 'reports_export_pdf' %}?start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}&section={{ selected_section|urlencode }}&subject={{ selected_subject|urlencode }}"
+      class="btn btn-primary"
+    >
+      Export PDF
+    </a>
+    <button type="button" class="btn btn-soft" onclick="window.print()">
+      Print Report
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Student</th>
+            <th>Section</th>
+            <th>Subject</th>
+            <th>Time In</th>
+            <th class="text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in records %}
+          <tr>
+            <td style="white-space:nowrap;">{{ rec.date|date:"M j, Y" }}</td>
+            <td>
+              <div style="font-weight:500;">{{ rec.student.name }}</div>
+              <div style="font-size:11.5px; color:var(--text-muted);">{{ rec.student.student_id }}</div>
+            </td>
+            <td><span class="section-pill">{{ rec.student.section.name }}</span></td>
+            <td><span class="subject-chip">{{ rec.subject.name }}</span></td>
+            <td style="white-space:nowrap;">
+              {% if rec.time_in %}
+                {{ rec.time_in|time:"g:i A" }}
+              {% else %}
+                <span style="color:var(--text-muted);">-</span>
+              {% endif %}
+            </td>
+            <td class="text-right">
+              <span class="status-badge status-{{ rec.status }}">{{ rec.get_status_display }}</span>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="empty-state">
+              No attendance records found for this date range, section, and subject.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

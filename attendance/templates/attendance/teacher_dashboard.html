@@ -1,0 +1,146 @@
+{% extends 'attendance/teacher_base.html' %}
+
+{% block title %}Teacher Dashboard · Attendance Record{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Welcome, {{ instructor.name }}</h1>
+    <p class="page-subtitle">Your assigned subjects and attendance overview for today.</p>
+  </div>
+  <span class="date-chip">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/>
+      <line x1="8" y1="2" x2="8" y2="6"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+    {{ today|date:"F j, Y" }}
+  </span>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card blush">
+    <div class="stat-label">My Subjects</div>
+    <div class="stat-value">{{ my_subjects|length }}</div>
+    <div class="stat-hint">Assigned classes</div>
+  </div>
+  <div class="stat-card lavender">
+    <div class="stat-label">Enrolled Students</div>
+    <div class="stat-value">{{ enrolled_students_count }}</div>
+    <div class="stat-hint">Across your subjects</div>
+  </div>
+  <div class="stat-card mint">
+    <div class="stat-label">Presents Today</div>
+    <div class="stat-value">{{ present_count }}</div>
+    <div class="stat-hint">{% if late_count %}+ {{ late_count }} late today{% else %}Marked today{% endif %}</div>
+  </div>
+  <div class="stat-card coral">
+    <div class="stat-label">Absents Today</div>
+    <div class="stat-value">{{ absent_count }}</div>
+    <div class="stat-hint">Marked today</div>
+  </div>
+</div>
+
+<div class="progress-card">
+  <div class="progress-top">
+    <div>
+      <div class="progress-title">Today's Class Attendance</div>
+      <div style="font-size:12.5px; color:var(--text-muted);">Present rate across your subjects</div>
+    </div>
+    <div class="progress-percent">{{ attendance_rate }}%</div>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" style="width: {{ attendance_rate }}%;"></div>
+  </div>
+  <div class="progress-caption">
+    {{ present_count }} present out of {{ total_expected }} expected class seat{{ total_expected|pluralize }}
+  </div>
+</div>
+
+<!-- My Assigned Subjects -->
+<div class="card-header" style="margin-top:6px;">
+  <h2 class="card-title" style="font-family:'Playfair Display', serif; font-size:20px;">My Subjects</h2>
+</div>
+
+{% if my_subjects %}
+<div class="subject-grid">
+  {% for sub in my_subjects %}
+  <div class="subject-tile">
+    <div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+        <span class="code-pill">{{ sub.code|default:"SUBJ" }}</span>
+        <span class="section-pill">{{ sub.section.name }}</span>
+      </div>
+      <div style="font-weight:600; font-size:15px; color:var(--text);">{{ sub.name }}</div>
+      <div style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">
+        {{ sub.enrolled_count }} enrolled student{{ sub.enrolled_count|pluralize }}
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="{% url 'teacher_attendance' %}?subject={{ sub.id }}" class="btn btn-primary btn-sm">Take Attendance</a>
+      <a href="{% url 'teacher_students' %}?subject={{ sub.id }}" class="btn btn-soft btn-sm">Students</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="margin-bottom:22px;">
+  <div class="empty-state">
+    No subjects have been assigned to you yet. Ask the Admin to assign your subjects under the <strong>Subjects</strong> tab.
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent Attendance -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Recent Attendance</h2>
+      {% if not showing_today and recent_records %}
+        <span style="font-size:12px; color:var(--text-muted);">Showing your latest marked entries</span>
+      {% endif %}
+    </div>
+    <a href="{% url 'teacher_attendance' %}" class="btn btn-soft btn-sm">Mark Attendance</a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Section</th>
+          <th>Subject</th>
+          <th>Time In</th>
+          <th class="text-right">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in recent_records %}
+        <tr>
+          <td style="font-weight:500;">{{ record.student.name }}</td>
+          <td><span class="section-pill">{{ record.student.section.name }}</span></td>
+          <td><span class="subject-chip">{{ record.subject.name }}</span></td>
+          <td style="white-space:nowrap;">
+            {% if record.time_in %}
+              {{ record.time_in|time:"g:i A" }}
+            {% else %}
+              <span style="color:var(--text-muted);">-</span>
+            {% endif %}
+          </td>
+          <td class="text-right">
+            <span class="status-badge status-{{ record.status }}">{{ record.get_status_display }}</span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="empty-state">
+            No attendance marked yet. Click <strong>Mark Attendance</strong> to record today's class.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

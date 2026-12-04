@@ -1,0 +1,187 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Student Record · Attendance Record{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Student Record</h1>
+    <p class="page-subtitle">Manage students. Selecting a section automatically enrolls the student in that section's subjects.</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <form method="get" style="display:flex; gap:10px; flex:1; flex-wrap:wrap; align-items:center;">
+    <div class="search-form" style="max-width:320px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        name="q"
+        value="{{ query }}"
+        class="input search-input"
+        placeholder="Search student by ID, name, or section..."
+      >
+    </div>
+
+    <select name="section" class="select" style="width:auto; min-width:160px; border-radius:999px;" onchange="this.form.submit()">
+      <option value="">All Sections</option>
+      {% for sec in sections %}
+        <option value="{{ sec.id }}" {% if selected_section == sec.id|stringformat:"s" %}selected{% endif %}>{{ sec.name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+
+  <button type="button" class="btn btn-primary" data-open-modal="addStudentModal" {% if not sections %}disabled title="Add a section in Subjects tab first"{% endif %}>
+    + Add Student
+  </button>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student ID</th>
+          <th>Name</th>
+          <th>Section</th>
+          <th>Auto-Enrolled Subjects</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+        <tr>
+          <td><span class="code-pill">{{ student.student_id }}</span></td>
+          <td style="font-weight:500;">{{ student.name }}</td>
+          <td><span class="section-pill">{{ student.section.name }}</span></td>
+          <td>
+            <div class="pill-list">
+              {% for sub in student.subjects.all %}
+                <span class="subject-chip">{{ sub.name }}</span>
+              {% empty %}
+                <span style="font-size:12px; color:var(--text-muted);">No subjects in {{ student.section.name }} yet</span>
+              {% endfor %}
+            </div>
+          </td>
+          <td>
+            <div class="actions-cell">
+              <button
+                type="button"
+                class="btn-icon"
+                title="Edit student"
+                data-edit-student
+                data-url="{% url 'student_edit' student.pk %}"
+                data-student-id="{{ student.student_id }}"
+                data-name="{{ student.name }}"
+                data-section-id="{{ student.section_id }}"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"/>
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+              </button>
+              <form method="post" action="{% url 'student_delete' student.pk %}" onsubmit="return confirm('Remove {{ student.name|escapejs }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn-icon danger" title="Delete student">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6"/>
+                    <path d="M14 11v6"/>
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="empty-state">
+            {% if query or selected_section %}
+              No students matched your filter. <a href="{% url 'students' %}">Clear filter</a>
+            {% else %}
+              No students added yet. Click <strong>+ Add Student</strong> to get started.
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal-backdrop" id="addStudentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Add Student</h2>
+      <button type="button" class="btn-icon" data-close-modal aria-label="Close">&times;</button>
+    </div>
+    <form method="post" action="{% url 'student_create' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="field-label" for="add_student_id">Student ID</label>
+        <input type="text" id="add_student_id" name="student_id" class="input" value="{{ next_student_id }}" required>
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="add_student_name">Name</label>
+        <input type="text" id="add_student_name" name="name" class="input" placeholder="Student full name" required>
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="add_student_section">Section</label>
+        <select id="add_student_section" name="section" class="select" required>
+          {% for sec in sections %}
+            <option value="{{ sec.id }}">{{ sec.name }} ({{ sec.subjects.count }} subject{{ sec.subjects.count|pluralize }})</option>
+          {% endfor %}
+        </select>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-top:5px;">
+          Subjects for this section will be added automatically.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div class="modal-backdrop" id="editStudentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Edit Student</h2>
+      <button type="button" class="btn-icon" data-close-modal aria-label="Close">&times;</button>
+    </div>
+    <form method="post" id="editStudentForm">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="field-label" for="edit_student_id">Student ID</label>
+        <input type="text" id="edit_student_id" name="student_id" class="input" required>
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="edit_student_name">Name</label>
+        <input type="text" id="edit_student_name" name="name" class="input" required>
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="edit_student_section">Section</label>
+        <select id="edit_student_section" name="section" class="select" required>
+          {% for sec in sections %}
+            <option value="{{ sec.id }}">{{ sec.name }}</option>
+          {% endfor %}
+        </select>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-top:5px;">
+          Changing section automatically syncs enrolled subjects.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Update</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

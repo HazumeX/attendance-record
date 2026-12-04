@@ -1,0 +1,78 @@
+{% extends 'attendance/teacher_base.html' %}
+
+{% block title %}My Students · Teacher Portal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Students</h1>
+    <p class="page-subtitle">Students automatically enrolled in your assigned subjects.</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <form method="get" style="display:flex; gap:10px; flex:1; flex-wrap:wrap; align-items:center;">
+    <div class="search-form" style="max-width:320px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        name="q"
+        value="{{ query }}"
+        class="input search-input"
+        placeholder="Search student by ID, name, or section..."
+      >
+    </div>
+
+    <select name="subject" class="select" style="width:auto; min-width:200px; border-radius:999px;" onchange="this.form.submit()">
+      <option value="">All My Subjects</option>
+      {% for sub in my_subjects %}
+        <option value="{{ sub.id }}" {% if selected_subject == sub.id|stringformat:"s" %}selected{% endif %}>
+          {{ sub.name }} ({{ sub.section.name }})
+        </option>
+      {% endfor %}
+    </select>
+  </form>
+
+  <a href="{% url 'teacher_attendance' %}{% if selected_subject %}?subject={{ selected_subject }}{% endif %}" class="btn btn-primary">
+    Take Attendance
+  </a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student ID</th>
+          <th>Student Name</th>
+          <th>Section</th>
+          <th>Subject</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in enrollments %}
+        <tr>
+          <td><span class="code-pill">{{ item.student.student_id }}</span></td>
+          <td style="font-weight:500;">{{ item.student.name }}</td>
+          <td><span class="section-pill">{{ item.student.section.name }}</span></td>
+          <td><span class="subject-chip">{{ item.subject.name }}</span></td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4" class="empty-state">
+            {% if not my_subjects %}
+              You have no assigned subjects yet.
+            {% else %}
+              No enrolled students matched your filter.
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

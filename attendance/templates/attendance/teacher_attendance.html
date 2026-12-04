@@ -1,0 +1,129 @@
+{% extends 'attendance/teacher_base.html' %}
+
+{% block title %}Mark Attendance · Teacher Portal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Mark Attendance</h1>
+    <p class="page-subtitle">Record daily attendance for students enrolled in your subjects.</p>
+  </div>
+</div>
+
+{% if my_subjects %}
+<form method="get" class="card" style="margin-bottom:20px; padding:18px 22px;">
+  <div class="filter-row" style="margin-bottom:0;">
+    <div>
+      <label class="field-label" for="teacher_subject">Subject</label>
+      <select id="teacher_subject" name="subject" class="select" onchange="this.form.submit()">
+        {% for sub in my_subjects %}
+          <option value="{{ sub.id }}" {% if selected_subject and sub.id == selected_subject.id %}selected{% endif %}>
+            {{ sub.name }} — {{ sub.section.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="teacher_date">Select Date</label>
+      <input
+        type="date"
+        id="teacher_date"
+        name="date"
+        class="input"
+        value="{{ selected_date|date:'Y-m-d' }}"
+        onchange="this.form.submit()"
+      >
+    </div>
+    <div>
+      <label class="field-label" for="teacher_status">Status</label>
+      <select id="teacher_status" name="status" class="select" onchange="this.form.submit()">
+        <option value="">All Statuses</option>
+        <option value="PRESENT" {% if selected_status == 'PRESENT' %}selected{% endif %}>Present</option>
+        <option value="LATE" {% if selected_status == 'LATE' %}selected{% endif %}>Late</option>
+        <option value="ABSENT" {% if selected_status == 'ABSENT' %}selected{% endif %}>Absent</option>
+        <option value="UNMARKED" {% if selected_status == 'UNMARKED' %}selected{% endif %}>Unmarked</option>
+      </select>
+    </div>
+  </div>
+</form>
+
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="subject_id" value="{{ selected_subject.id }}">
+  <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+  <input type="hidden" name="filter_status" value="{{ selected_status }}">
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ selected_subject.name }}</h2>
+        <span style="font-size:12.5px; color:var(--text-muted);">
+          Section {{ selected_subject.section.name }} · {{ selected_date|date:"F j, Y" }}
+        </span>
+      </div>
+      <span class="section-pill">{{ rows|length }} student{{ rows|length|pluralize }}</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Section</th>
+            <th>Time In</th>
+            <th class="text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td>
+              <input type="hidden" name="student_ids" value="{{ row.student.id }}">
+              <div style="font-weight:500;">{{ row.student.name }}</div>
+              <div style="font-size:12px; color:var(--text-muted);">{{ row.student.student_id }}</div>
+            </td>
+            <td><span class="section-pill">{{ row.student.section.name }}</span></td>
+            <td>
+              <input
+                type="time"
+                name="time_in_{{ row.student.id }}"
+                value="{{ row.time_in }}"
+                class="time-input"
+              >
+            </td>
+            <td class="text-right">
+              <select name="status_{{ row.student.id }}" class="status-select is-{{ row.status }}">
+                <option value="PRESENT" {% if row.status == 'PRESENT' %}selected{% endif %}>Present</option>
+                <option value="LATE" {% if row.status == 'LATE' %}selected{% endif %}>Late</option>
+                <option value="ABSENT" {% if row.status == 'ABSENT' %}selected{% endif %}>Absent</option>
+              </select>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="empty-state">
+              No students match this filter for {{ selected_subject.name }}.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="save-bar">
+    <button type="submit" class="btn btn-primary" style="padding:12px 34px;">
+      Save Attendance
+    </button>
+  </div>
+  {% endif %}
+</form>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    No subjects are assigned to your account yet. Once the Admin assigns subjects to you, your classes will appear here.
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends 'attendance/base.html' %}
+
+{% block title %}Attendance Records · Attendance Record{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Attendance Records</h1>
+    <p class="page-subtitle">Monitor daily attendance submitted by teachers.</p>
+  </div>
+  <span class="readonly-pill">View Only · Marked by Teachers</span>
+</div>
+
+<form method="get" class="card" style="margin-bottom:20px; padding:18px 22px;">
+  <div class="filter-row-4" style="margin-bottom:0;">
+    <div>
+      <label class="field-label" for="filter_date">Select Date</label>
+      <input
+        type="date"
+        id="filter_date"
+        name="date"
+        class="input"
+        value="{{ selected_date|date:'Y-m-d' }}"
+        onchange="this.form.submit()"
+      >
+    </div>
+    <div>
+      <label class="field-label" for="filter_section">Section</label>
+      <select id="filter_section" name="section" class="select" onchange="this.form.submit()">
+        <option value="">All Sections</option>
+        {% for sec in sections %}
+          <option value="{{ sec.id }}" {% if selected_section == sec.id|stringformat:"s" %}selected{% endif %}>{{ sec.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="filter_subject">Subject</label>
+      <select id="filter_subject" name="subject" class="select" onchange="this.form.submit()">
+        <option value="">All Subjects</option>
+        {% for sub in subjects %}
+          <option value="{{ sub.id }}" {% if selected_subject == sub.id|stringformat:"s" %}selected{% endif %}>{{ sub.name }} ({{ sub.section.name }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="filter_status">Status</label>
+      <select id="filter_status" name="status" class="select" onchange="this.form.submit()">
+        <option value="">All Statuses</option>
+        <option value="PRESENT" {% if selected_status == 'PRESENT' %}selected{% endif %}>Present</option>
+        <option value="LATE" {% if selected_status == 'LATE' %}selected{% endif %}>Late</option>
+        <option value="ABSENT" {% if selected_status == 'ABSENT' %}selected{% endif %}>Absent</option>
+      </select>
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Section</th>
+          <th>Subject</th>
+          <th>Time In</th>
+          <th>Marked By</th>
+          <th class="text-right">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in records %}
+        <tr>
+          <td>
+            <div style="font-weight:500;">{{ record.student.name }}</div>
+            <div style="font-size:12px; color:var(--text-muted);">{{ record.student.student_id }}</div>
+          </td>
+          <td><span class="section-pill">{{ record.student.section.name }}</span></td>
+          <td><span class="subject-chip">{{ record.subject.name }}</span></td>
+          <td style="white-space:nowrap;">
+            {% if record.time_in %}
+              {{ record.time_in|time:"g:i A" }}
+            {% else %}
+              <span style="color:var(--text-muted);">-</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--text-soft); font-size:13px;">
+            {% if record.marked_by %}
+              {{ record.marked_by.name }}
+            {% else %}
+              <span style="color:var(--text-muted);">-</span>
+            {% endif %}
+          </td>
+          <td class="text-right">
+            <span class="status-badge status-{{ record.status }}">{{ record.get_status_display }}</span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="empty-state">
+            No attendance entries recorded for {{ selected_date|date:"M j, Y" }} with this filter.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
